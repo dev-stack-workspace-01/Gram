@@ -1,0 +1,27 @@
+{
+  "name": "GRAM | مؤقت الراحة",
+  "short_name": "GRAM Timer",
+  "description": "مؤقت راحة رياضي قابل للتثبيت ويعمل دون اتصال.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./tools.html#timer",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#20211d",
+  "theme_color": "#dfff38",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
