@@ -28,7 +28,17 @@
         <a class="active" href="index.html">الرئيسية</a>
         <a href="tools.html">الأدوات</a>
       </nav>
-      <a class="nav-cta" href="tools.html">ابدأ الآن</a>
+      <div class="auth-area" id="auth-area">
+        <form class="login-form" id="login-form">
+          <label class="sr-only" for="username">اسم المستخدم</label>
+          <input id="username" name="username" type="text" maxlength="30" placeholder="اسم المستخدم" autocomplete="username" required>
+          <button class="nav-cta" type="submit">دخول</button>
+        </form>
+        <div class="user-session" id="user-session" hidden>
+          <span class="user-name" id="user-name"></span>
+          <button class="nav-cta logout-button" id="logout-button" type="button">خروج</button>
+        </div>
+      </div>
     </div>
   </header>
 

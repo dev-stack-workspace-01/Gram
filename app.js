@@ -2,6 +2,41 @@
 
 const STORAGE_KEY = "gram-user-data";
 const savedData = loadSavedData();
+const SESSION_KEY = "gram-session";
+const USER_DATA_PREFIX = "gram-user-data:";
+
+function getSessionUser() {
+  try {
+    return localStorage.getItem(SESSION_KEY)?.trim() || "";
+  } catch (error) {
+    console.warn("تعذر قراءة جلسة GRAM:", error);
+    return "";
+  }
+}
+
+function getUserDataKey(username) {
+  return `${USER_DATA_PREFIX}${username.toLowerCase()}`;
+}
+
+function loadUserData(username) {
+  try {
+    return JSON.parse(localStorage.getItem(getUserDataKey(username))) || {};
+  } catch (error) {
+    console.warn("تعذر قراءة بيانات المستخدم:", error);
+    return {};
+  }
+}
+
+function restoreUserData(username) {
+  const userData = loadUserData(username);
+  document.querySelectorAll("form[data-form]").forEach((form) => {
+    const values = userData[form.dataset.form];
+    if (!values) return;
+    Object.entries(values).forEach(([name, value]) => {
+      if (form.elements[name]) form.elements[name].value = value;
+    });
+  });
+}
 
 function loadSavedData() {
   try {
@@ -13,12 +48,14 @@ function loadSavedData() {
 }
 
 function saveCurrentData() {
+  const username = getSessionUser();
+  if (!username) return;
   const data = {};
   document.querySelectorAll("form[data-form]").forEach((form) => {
     data[form.dataset.form] = Object.fromEntries(new FormData(form).entries());
   });
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(getUserDataKey(username), JSON.stringify(data));
   } catch (error) {
     console.error("تعذر حفظ بيانات GRAM:", error);
   }
@@ -31,6 +68,56 @@ function restoreSavedData() {
     Object.entries(values).forEach(([name, value]) => {
       if (form.elements[name]) form.elements[name].value = value;
     });
+  });
+}
+
+function updateAuthUI() {
+  const username = getSessionUser();
+  const loginForm = document.getElementById("login-form");
+  const userSession = document.getElementById("user-session");
+  const userName = document.getElementById("user-name");
+  if (!loginForm || !userSession || !userName) return;
+
+  if (username) {
+    loginForm.hidden = true;
+    userSession.hidden = false;
+    userName.textContent = username;
+  } else {
+    loginForm.hidden = false;
+    userSession.hidden = true;
+    userName.textContent = "";
+  }
+}
+
+const loginForm = document.getElementById("login-form");
+if (loginForm) {
+  loginForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const username = new FormData(loginForm).get("username")?.trim();
+    if (!username) return;
+    try {
+      localStorage.setItem(SESSION_KEY, username);
+    } catch (error) {
+      console.error("تعذر حفظ جلسة GRAM:", error);
+      return;
+    }
+    updateAuthUI();
+    restoreUserData(username);
+  });
+}
+
+const logoutButton = document.getElementById("logout-button");
+if (logoutButton) {
+  logoutButton.addEventListener("click", () => {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch (error) {
+      console.error("تعذر إنهاء جلسة GRAM:", error);
+      return;
+    }
+    document.querySelectorAll("form[data-form]").forEach((form) => form.reset());
+    resetResultCards();
+    updateAuthUI();
   });
 }
 
@@ -414,7 +501,8 @@ const clearButton = document.getElementById("clear-data");
 if (clearButton) {
   clearButton.addEventListener("click", () => {
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      const username = getSessionUser();
+      localStorage.removeItem(username ? getUserDataKey(username) : STORAGE_KEY);
     } catch (error) {
       console.error("تعذر مسح بيانات GRAM:", error);
     }
@@ -544,7 +632,13 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-restoreSavedData();
+const sessionUser = getSessionUser();
+updateAuthUI();
+if (sessionUser) {
+  restoreUserData(sessionUser);
+} else {
+  restoreSavedData();
+}
 resetTimer();
 resetResultCards();
 
