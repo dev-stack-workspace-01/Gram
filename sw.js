@@ -1,12 +1,11 @@
 "use strict";
 
-const CACHE_NAME = "gram-timer-v15";
+const CACHE_NAME = "gram-timer-v16";
 const APP_FILES = [
   "./",
   "./index.html",
   "./tools.html",
   "./gram-timer.html",
-  "./styles.css",
   "./app.js",
   "./manifest.json",
   "./icon-192.png",
