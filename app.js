@@ -536,25 +536,43 @@ function resetTimer() {
   if (timerStatus) timerStatus.textContent = "جاهز للبدء";
 }
 
-function playBeep() {
+let timerAudioContext = null;
+
+function ensureTimerAudioContext() {
   try {
-    const context = new (window.AudioContext || window.webkitAudioContext)();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.frequency.value = 880;
-    gain.gain.setValueAtTime(.12, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .45);
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start();
-    oscillator.stop(context.currentTime + .45);
+    if (!timerAudioContext) {
+      timerAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (timerAudioContext.state === "suspended") timerAudioContext.resume();
+    return timerAudioContext;
   } catch (error) {
     console.warn("تعذر تشغيل تنبيه المؤقت:", error);
+    return null;
   }
+}
+
+function playBeep() {
+  const context = ensureTimerAudioContext();
+  if (!context) return;
+  const now = context.currentTime;
+  [880, 1108, 1320].forEach((frequency, index) => {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const start = now + index * .18;
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(.14, start);
+    gain.gain.exponentialRampToValueAtTime(.001, start + .34);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + .35);
+  });
+  if (navigator.vibrate) navigator.vibrate([120, 70, 120]);
 }
 
 document.getElementById("timer-start")?.addEventListener("click", () => {
   if (timerInterval) return;
+  ensureTimerAudioContext();
   if (remainingSeconds <= 0) resetTimer();
   if (timerStatus) timerStatus.textContent = "الراحة جارية...";
   timerInterval = setInterval(() => {
