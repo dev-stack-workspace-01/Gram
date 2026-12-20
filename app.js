@@ -575,51 +575,72 @@ document.getElementById("timer-stop")?.addEventListener("click", () => {
 document.getElementById("timer-reset")?.addEventListener("click", resetTimer);
 timerDuration?.addEventListener("change", resetTimer);
 
-let installPrompt = null;
-const installButton = document.getElementById("install-app");
-const installStatus = document.getElementById("install-status");
+const downloadButton = document.getElementById("install-app");
+const downloadStatus = document.getElementById("install-status");
+let timerFileBlob = null;
 
-window.addEventListener("beforeinstallprompt", (event) => {
-  event.preventDefault();
-  installPrompt = event;
-  if (installButton) installButton.hidden = false;
-});
+const timerFileRequest = downloadButton
+  ? fetch(downloadButton.href, { cache: "reload" })
+      .then((response) => {
+        if (!response.ok) throw new Error(`تعذر تحميل الملف (${response.status})`);
+        return response.blob();
+      })
+      .then((blob) => {
+        timerFileBlob = blob;
+        return blob;
+      })
+      .catch((error) => {
+        console.error("تعذر تجهيز ملف المؤقت:", error);
+        return null;
+      })
+  : Promise.resolve(null);
 
-window.addEventListener("appinstalled", () => {
-  installPrompt = null;
-  if (installButton) installButton.hidden = true;
-  if (installStatus) installStatus.textContent = "تم تثبيت تطبيق GRAM بنجاح.";
-});
+if (downloadButton) {
+  downloadButton.addEventListener("click", async (event) => {
+    event.preventDefault();
+    if (downloadStatus) downloadStatus.textContent = "جارٍ تجهيز ملف المؤقت...";
 
-if (installButton) {
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-  installButton.hidden = false;
-  if (isIOS && installStatus) {
-    installStatus.textContent = "على Safari: اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية».";
-  }
-  installButton.addEventListener("click", async () => {
-    if (installPrompt) {
-      installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      installPrompt = null;
-      if (choice.outcome === "accepted") {
-        if (installStatus) installStatus.textContent = "جارٍ تثبيت التطبيق...";
-      } else {
-        if (installStatus) installStatus.textContent = "تم إلغاء التثبيت. يمكنك المحاولة لاحقاً.";
+    try {
+      const timerFile = timerFileBlob || await timerFileRequest;
+      if (!timerFile) throw new Error("ملف المؤقت غير متاح");
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const timerFileForShare = new File([timerFile], "GRAM-Timer.html", {
+        type: "text/html"
+      });
+
+      if (isIOS && navigator.canShare?.({ files: [timerFileForShare] })) {
+        await navigator.share({
+          files: [timerFileForShare],
+          title: "GRAM Timer"
+        });
+        if (downloadStatus) downloadStatus.textContent = "اختر «حفظ في الملفات» لحفظ المؤقت.";
+        return;
       }
-      return;
-    }
 
-    if (isIOS) {
-      if (installStatus) installStatus.textContent = "على Safari: اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية».";
-    } else {
+      const objectUrl = URL.createObjectURL(timerFile);
       const downloadLink = document.createElement("a");
-      downloadLink.href = "./gram-timer.html";
+      downloadLink.href = objectUrl;
       downloadLink.download = "GRAM-Timer.html";
+      downloadLink.rel = "noopener";
+      downloadLink.style.display = "none";
       document.body.appendChild(downloadLink);
       downloadLink.click();
       downloadLink.remove();
-      if (installStatus) installStatus.textContent = "تم تنزيل نسخة المؤقت المستقلة. افتح الملف على جهازك للعمل دون إنترنت.";
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+
+      if (downloadStatus) downloadStatus.textContent = "تم بدء تنزيل ملف المؤقت.";
+    } catch (error) {
+      if (error.name === "AbortError") {
+        if (downloadStatus) downloadStatus.textContent = "تم إلغاء الحفظ.";
+        return;
+      }
+      console.error("تعذر تنزيل ملف المؤقت:", error);
+      if (downloadStatus) {
+        downloadStatus.textContent = "تعذر التنزيل تلقائياً. افتح الرابط ثم احفظ الصفحة.";
+      }
+      window.location.assign(downloadButton.href);
     }
   });
 }
