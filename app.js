@@ -516,12 +516,15 @@ const timerDisplay = document.getElementById("timer-display");
 const timerStatus = document.getElementById("timer-status");
 let remainingSeconds = 60;
 let timerInterval = null;
+let timerDeadline = 0;
 
 function updateTimerDisplay() {
   if (!timerDisplay) return;
-  const minutes = Math.floor(remainingSeconds / 60);
+  const hours = Math.floor(remainingSeconds / 3600);
+  const minutes = Math.floor((remainingSeconds % 3600) / 60);
   const seconds = remainingSeconds % 60;
-  timerDisplay.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  timerDisplay.textContent =
+    `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function stopTimer() {
@@ -531,41 +534,65 @@ function stopTimer() {
 
 function resetTimer() {
   stopTimer();
-  remainingSeconds = Math.max(5, Number(timerDuration?.value) || 60);
+  const minutes = Number(timerDuration?.value);
+  const safeMinutes = Number.isFinite(minutes) && minutes >= 1 && minutes <= 1000000
+    ? Math.floor(minutes)
+    : 1;
+  if (timerDuration) timerDuration.value = String(safeMinutes);
+  remainingSeconds = safeMinutes * 60;
   updateTimerDisplay();
   if (timerStatus) timerStatus.textContent = "جاهز للبدء";
 }
 
-function playBeep() {
+let timerAudioContext = null;
+
+function ensureTimerAudioContext() {
   try {
-    const context = new (window.AudioContext || window.webkitAudioContext)();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.frequency.value = 880;
-    gain.gain.setValueAtTime(.12, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .45);
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start();
-    oscillator.stop(context.currentTime + .45);
+    if (!timerAudioContext) {
+      timerAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (timerAudioContext.state === "suspended") timerAudioContext.resume();
+    return timerAudioContext;
   } catch (error) {
     console.warn("تعذر تشغيل تنبيه المؤقت:", error);
+    return null;
   }
+}
+
+function playBeep() {
+  const context = ensureTimerAudioContext();
+  if (!context) return;
+  const now = context.currentTime;
+  [880, 1108, 1320].forEach((frequency, index) => {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const start = now + index * .18;
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(.14, start);
+    gain.gain.exponentialRampToValueAtTime(.001, start + .34);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + .35);
+  });
+  if (navigator.vibrate) navigator.vibrate([120, 70, 120]);
 }
 
 document.getElementById("timer-start")?.addEventListener("click", () => {
   if (timerInterval) return;
   if (remainingSeconds <= 0) resetTimer();
+  ensureTimerAudioContext();
   if (timerStatus) timerStatus.textContent = "الراحة جارية...";
+  timerDeadline = performance.now() + remainingSeconds * 1000;
   timerInterval = setInterval(() => {
-    remainingSeconds -= 1;
+    remainingSeconds = Math.max(0, Math.ceil((timerDeadline - performance.now()) / 1000));
     updateTimerDisplay();
     if (remainingSeconds <= 0) {
       stopTimer();
       if (timerStatus) timerStatus.textContent = "انتهت الراحة!";
       playBeep();
     }
-  }, 1000);
+  }, 250);
 });
 
 document.getElementById("timer-stop")?.addEventListener("click", () => {
@@ -573,17 +600,50 @@ document.getElementById("timer-stop")?.addEventListener("click", () => {
   if (timerStatus) timerStatus.textContent = "تم الإيقاف";
 });
 document.getElementById("timer-reset")?.addEventListener("click", resetTimer);
+timerDuration?.addEventListener("input", () => {
+  const minutes = Number(timerDuration.value);
+  if (timerDuration.value !== "" && Number.isFinite(minutes) && minutes >= 1 && minutes <= 1000000) {
+    resetTimer();
+  } else if (timerDuration.value === "" && timerStatus) {
+    timerStatus.textContent = "أدخل مدة من 1 إلى 1000000 دقيقة";
+  }
+});
 timerDuration?.addEventListener("change", resetTimer);
 
 const installButton = document.getElementById("install-app");
 const installStatus = document.getElementById("install-status");
+let installPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  if (installStatus) installStatus.textContent = "تمت إضافة المؤقت للشاشة الرئيسية.";
+});
 
 if (installButton) {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isAndroid = /Android/.test(navigator.userAgent);
   if (isIOS && installStatus) {
     installStatus.textContent = "على Safari: اضغط مشاركة ثم «حفظ في الملفات».";
   }
   installButton.addEventListener("click", async (event) => {
+    if (installPrompt) {
+      event.preventDefault();
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      installPrompt = null;
+      if (installStatus) {
+        installStatus.textContent = choice.outcome === "accepted"
+          ? "تمت إضافة المؤقت للشاشة الرئيسية."
+          : "يمكنك المحاولة من قائمة المتصفح.";
+      }
+      return;
+    }
+
     if (isIOS) {
       event.preventDefault();
       try {
@@ -599,6 +659,31 @@ if (installButton) {
         window.location.assign(installButton.href);
       } catch (error) {
         if (error.name === "AbortError") return;
+        window.location.assign(installButton.href);
+      }
+      return;
+    }
+
+    if (isAndroid) {
+      event.preventDefault();
+      try {
+        const response = await fetch(installButton.href, { cache: "reload" });
+        if (!response.ok) throw new Error(`تعذر تحميل الملف (${response.status})`);
+        const timerFile = await response.blob();
+        const objectUrl = URL.createObjectURL(timerFile);
+        const downloadLink = document.createElement("a");
+        downloadLink.href = objectUrl;
+        downloadLink.download = "GRAM-Timer.html";
+        downloadLink.style.display = "none";
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        if (installStatus) {
+          installStatus.textContent = "تم بدء تنزيل المؤقت. افتح الملف واضغط بدء.";
+        }
+      } catch (error) {
+        console.error("تعذر تنزيل ملف المؤقت:", error);
         window.location.assign(installButton.href);
       }
       return;

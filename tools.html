@@ -122,11 +122,11 @@
         <div class="panel-grid timer-layout">
           <div class="calculator-form">
             <div><span class="panel-index">05</span><h2>مؤقت الراحة بين الجولات</h2><p>ضبط وقت واضح وتنبيه صوتي عند الانتهاء.</p></div>
-            <label>المدة بالثواني<input id="timer-duration" type="number" min="5" max="600" value="60"></label>
+            <label>المدة بالدقائق<input id="timer-duration" type="number" min="1" max="1000000" value="1"></label>
             <div class="timer-actions"><button class="button" id="timer-start" type="button">بدء</button><button class="button ghost" id="timer-stop" type="button">إيقاف</button><button class="button ghost" id="timer-reset" type="button">إعادة ضبط</button></div>
             <div class="install-app">
               <a class="button install-button" id="install-app" href="./gram-timer.html" download="GRAM-Timer.html">تنزيل تطبيق مؤقت الراحة</a>
-              <p id="install-status" aria-live="polite">يعمل التطبيق بعد التثبيت بدون اتصال.</p>
+              <p id="install-status" aria-live="polite">Android: تثبيت التطبيق من قائمة المتصفح. iPhone: مشاركة ثم إضافة إلى الشاشة الرئيسية.</p>
             </div>
           </div>
           <div class="result-card timer-result" aria-live="polite"><span>الوقت المتبقي</span><strong id="timer-display">01:00</strong><p id="timer-status">جاهز للبدء</p></div>

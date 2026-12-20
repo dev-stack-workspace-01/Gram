@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "gram-timer-v7";
+const CACHE_NAME = "gram-timer-v8";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -40,7 +40,7 @@ self.addEventListener("fetch", (event) => {
         const copy = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
-      }).catch(() => caches.match("./tools.html"))
+      }).catch(() => caches.match("./gram-timer.html"))
     )
   );
 });
