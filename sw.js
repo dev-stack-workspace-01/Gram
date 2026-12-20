@@ -1,16 +1,16 @@
 "use strict";
 
-const CACHE_NAME = "gram-timer-v13";
+const CACHE_NAME = "gram-timer-v14";
 const APP_FILES = [
-  "./?v=13",
-  "./index.html?v=13",
-  "./tools.html?v=13",
-  "./gram-timer.html?v=13",
-  "./styles.css?v=13",
-  "./app.js?v=13",
-  "./manifest.json?v=13",
-  "./icon-192.png?v=13",
-  "./icon-512.png?v=13"
+  "./?v=14",
+  "./index.html?v=14",
+  "./tools.html?v=14",
+  "./gram-timer.html?v=14",
+  "./styles.css?v=14",
+  "./app.js?v=14",
+  "./manifest.json?v=14",
+  "./icon-192.png?v=14",
+  "./icon-512.png?v=14"
 ];
 
 self.addEventListener("install", (event) => {

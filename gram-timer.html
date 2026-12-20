@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#dfff38">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <title>GRAM | مؤقت الراحة</title>
   <style>
     :root { --yellow:#dfff38; --ink:#171713; --dark:#20211d; --muted:#bcbcb4; --line:#41433b; }
@@ -58,16 +60,23 @@
     const status=document.getElementById("status");
     const progress=document.getElementById("progress");
     const progressTrack=document.getElementById("progress-track");
-    let remaining=60, totalSeconds=60, interval=null, audioContext=null;
+    let remaining=60, totalSeconds=60, interval=null, audioContext=null, deadline=0;
     function update(){const m=Math.floor(remaining/60),s=remaining%60,percent=Math.max(0,remaining/totalSeconds*100);display.textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");progress.style.width=percent+"%";progressTrack.setAttribute("aria-valuenow",String(Math.round(percent)));}
     function stop(){clearInterval(interval);interval=null;}
-    function reset(){stop();totalSeconds=Math.max(5,Number(duration.value)||60);remaining=totalSeconds;update();status.textContent="جاهز للبدء";}
+    function reset(){stop();const value=Number(duration.value);totalSeconds=Number.isFinite(value)&&value>=5&&value<=600?Math.floor(value):60;duration.value=String(totalSeconds);remaining=totalSeconds;update();status.textContent="جاهز للبدء";}
     function ensureAudio(){try{if(!audioContext){audioContext=new(window.AudioContext||window.webkitAudioContext)();}if(audioContext.state==="suspended"){audioContext.resume();}return audioContext;}catch(e){return null;}}
     function beep(){const c=ensureAudio();if(!c)return;const now=c.currentTime;[880,1108,1320].forEach((frequency,index)=>{const oscillator=c.createOscillator(),gain=c.createGain(),start=now+index*.18;oscillator.frequency.value=frequency;gain.gain.setValueAtTime(.14,start);gain.gain.exponentialRampToValueAtTime(.001,start+.34);oscillator.connect(gain);gain.connect(c.destination);oscillator.start(start);oscillator.stop(start+.35);});if(navigator.vibrate)navigator.vibrate([120,70,120]);}
-    document.getElementById("start").addEventListener("click",()=>{if(interval)return;if(remaining<=0)reset();ensureAudio();status.textContent="الراحة جارية...";interval=setInterval(()=>{remaining--;update();if(remaining<=0){stop();status.textContent="انتهت الراحة!";beep();}},1000);});
+    function tick(){remaining=Math.max(0,Math.ceil((deadline-performance.now())/1000));update();if(remaining<=0){stop();status.textContent="انتهت الراحة!";beep();}}
+    document.getElementById("start").addEventListener("click",()=>{if(interval)return;if(remaining<=0)reset();ensureAudio();status.textContent="الراحة جارية...";deadline=performance.now()+remaining*1000;tick();interval=setInterval(tick,250);});
     document.getElementById("stop").addEventListener("click",()=>{stop();status.textContent="تم الإيقاف";});
     document.getElementById("reset").addEventListener("click",reset);
+    duration.addEventListener("input",()=>{const value=Number(duration.value);if(duration.value!==""&&Number.isFinite(value)&&value>=5&&value<=600){reset();}else if(duration.value===""){status.textContent="أدخل مدة بين 5 و600 ثانية";}});
     duration.addEventListener("change",reset);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch((error) => {
+        console.warn("تعذر تسجيل خدمة المؤقت:", error);
+      });
+    }
     reset();
   </script>
 </body>

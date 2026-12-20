@@ -4,7 +4,7 @@
   "description": "مؤقت راحة رياضي قابل للتثبيت ويعمل دون اتصال.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./tools.html#timer",
+  "start_url": "./gram-timer.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",

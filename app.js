@@ -595,32 +595,46 @@ timerDuration?.addEventListener("change", resetTimer);
 
 const downloadButton = document.getElementById("install-app");
 const downloadStatus = document.getElementById("install-status");
+let installPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  if (downloadStatus) downloadStatus.textContent = "تم إضافة مؤقت الراحة إلى الشاشة الرئيسية.";
+});
 
 if (downloadButton) {
   downloadButton.addEventListener("click", async (event) => {
+    if (installPrompt) {
+      event.preventDefault();
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      installPrompt = null;
+      if (downloadStatus) {
+        downloadStatus.textContent = choice.outcome === "accepted"
+          ? "تم إضافة مؤقت الراحة إلى الشاشة الرئيسية."
+          : "يمكنك إضافة المؤقت من قائمة المتصفح.";
+      }
+      return;
+    }
+
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
       || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (!isIOS || !navigator.share || !navigator.canShare) return;
+    if (!isIOS || !navigator.share) return;
 
     try {
       event.preventDefault();
       if (downloadStatus) downloadStatus.textContent = "جارٍ تجهيز الملف...";
-      const response = await fetch(downloadButton.href, { cache: "reload" });
-      if (!response.ok) throw new Error(`تعذر تحميل الملف (${response.status})`);
-      const timerFile = await response.blob();
-      const timerFileForShare = new File([timerFile], "GRAM-Timer.html", {
-        type: "text/html"
-      });
-
-      if (!navigator.canShare({ files: [timerFileForShare] })) {
-        window.location.assign(downloadButton.href);
-        return;
-      }
       await navigator.share({
-        files: [timerFileForShare],
-        title: "GRAM Timer"
+        title: "GRAM Timer",
+        text: "أضف مؤقت الراحة إلى الشاشة الرئيسية.",
+        url: downloadButton.href
       });
-      if (downloadStatus) downloadStatus.textContent = "اختر «حفظ في الملفات» لحفظ المؤقت.";
+      if (downloadStatus) downloadStatus.textContent = "اختر «إضافة إلى الشاشة الرئيسية».";
     } catch (error) {
       if (error.name === "AbortError") {
         if (downloadStatus) downloadStatus.textContent = "تم إلغاء الحفظ.";
