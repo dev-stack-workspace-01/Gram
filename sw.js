@@ -1,11 +1,12 @@
 "use strict";
 
-const CACHE_NAME = "gram-timer-v16";
+const CACHE_NAME = "gram-timer-v6";
 const APP_FILES = [
   "./",
   "./index.html",
   "./tools.html",
   "./gram-timer.html",
+  "./styles.css",
   "./app.js",
   "./manifest.json",
   "./icon-192.png",
@@ -30,24 +31,6 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-  const reloadFromNetwork =
-    event.request.mode === "navigate"
-    || event.request.destination === "script"
-    || event.request.destination === "style";
-
-  if (reloadFromNetwork) {
-    event.respondWith(
-      fetch(event.request, { cache: "reload" }).then((response) => {
-        if (response && response.status === 200 && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      }).catch(() => caches.match(event.request))
-    );
-    return;
-  }
-
   event.respondWith(
     caches.match(event.request).then((cached) =>
       cached || fetch(event.request).then((response) => {
@@ -57,7 +40,7 @@ self.addEventListener("fetch", (event) => {
         const copy = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
-      }).catch(() => caches.match("./gram-timer.html"))
+      }).catch(() => caches.match("./tools.html"))
     )
   );
 });
