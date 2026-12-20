@@ -575,52 +575,36 @@ document.getElementById("timer-stop")?.addEventListener("click", () => {
 document.getElementById("timer-reset")?.addEventListener("click", resetTimer);
 timerDuration?.addEventListener("change", resetTimer);
 
-let installPrompt = null;
 const installButton = document.getElementById("install-app");
 const installStatus = document.getElementById("install-status");
 
-window.addEventListener("beforeinstallprompt", (event) => {
-  event.preventDefault();
-  installPrompt = event;
-  if (installButton) installButton.hidden = false;
-});
-
-window.addEventListener("appinstalled", () => {
-  installPrompt = null;
-  if (installButton) installButton.hidden = true;
-  if (installStatus) installStatus.textContent = "تم تثبيت تطبيق GRAM بنجاح.";
-});
-
 if (installButton) {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-  installButton.hidden = false;
   if (isIOS && installStatus) {
-    installStatus.textContent = "على Safari: اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية».";
+    installStatus.textContent = "على Safari: اضغط مشاركة ثم «حفظ في الملفات».";
   }
-  installButton.addEventListener("click", async () => {
-    if (installPrompt) {
-      installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      installPrompt = null;
-      if (choice.outcome === "accepted") {
-        if (installStatus) installStatus.textContent = "جارٍ تثبيت التطبيق...";
-      } else {
-        if (installStatus) installStatus.textContent = "تم إلغاء التثبيت. يمكنك المحاولة لاحقاً.";
+  installButton.addEventListener("click", async (event) => {
+    if (isIOS) {
+      event.preventDefault();
+      try {
+        const response = await fetch(installButton.href, { cache: "reload" });
+        if (!response.ok) throw new Error(`تعذر تحميل الملف (${response.status})`);
+        const timerFile = await response.blob();
+        const file = new File([timerFile], "GRAM-Timer.html", { type: "text/html" });
+        if (navigator.share && navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file], title: "GRAM Timer" });
+          if (installStatus) installStatus.textContent = "اختر «حفظ في الملفات» لحفظ المؤقت.";
+          return;
+        }
+        window.location.assign(installButton.href);
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        window.location.assign(installButton.href);
       }
       return;
     }
 
-    if (isIOS) {
-      if (installStatus) installStatus.textContent = "على Safari: اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية».";
-    } else {
-      const downloadLink = document.createElement("a");
-      downloadLink.href = "./gram-timer.html";
-      downloadLink.download = "GRAM-Timer.html";
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      downloadLink.remove();
-      if (installStatus) installStatus.textContent = "تم تنزيل نسخة المؤقت المستقلة. افتح الملف على جهازك للعمل دون إنترنت.";
-    }
+    if (installStatus) installStatus.textContent = "تم بدء تنزيل نسخة المؤقت المستقلة.";
   });
 }
 
