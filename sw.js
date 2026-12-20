@@ -1,16 +1,16 @@
 "use strict";
 
-const CACHE_NAME = "gram-timer-v14";
+const CACHE_NAME = "gram-timer-v15";
 const APP_FILES = [
-  "./?v=14",
-  "./index.html?v=14",
-  "./tools.html?v=14",
-  "./gram-timer.html?v=14",
-  "./styles.css?v=14",
-  "./app.js?v=14",
-  "./manifest.json?v=14",
-  "./icon-192.png?v=14",
-  "./icon-512.png?v=14"
+  "./",
+  "./index.html",
+  "./tools.html",
+  "./gram-timer.html",
+  "./styles.css",
+  "./app.js",
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -58,7 +58,7 @@ self.addEventListener("fetch", (event) => {
         const copy = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
-      }).catch(() => caches.match("./tools.html"))
+      }).catch(() => caches.match("./gram-timer.html"))
     )
   );
 });

@@ -624,11 +624,21 @@ if (downloadButton) {
 
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
       || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/.test(navigator.userAgent);
+
+    if (isAndroid) {
+      event.preventDefault();
+      if (downloadStatus) {
+        downloadStatus.textContent = "من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».";
+      }
+      return;
+    }
+
     if (!isIOS || !navigator.share) return;
 
     try {
       event.preventDefault();
-      if (downloadStatus) downloadStatus.textContent = "جارٍ تجهيز الملف...";
+      if (downloadStatus) downloadStatus.textContent = "اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية».";
       await navigator.share({
         title: "GRAM Timer",
         text: "أضف مؤقت الراحة إلى الشاشة الرئيسية.",

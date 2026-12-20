@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#dfff38">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GRAM Timer">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>GRAM | مؤقت الراحة</title>
@@ -72,6 +75,8 @@
     document.getElementById("reset").addEventListener("click",reset);
     duration.addEventListener("input",()=>{const value=Number(duration.value);if(duration.value!==""&&Number.isFinite(value)&&value>=5&&value<=600){reset();}else if(duration.value===""){status.textContent="أدخل مدة بين 5 و600 ثانية";}});
     duration.addEventListener("change",reset);
+    window.addEventListener("online",()=>status.textContent="تم استعادة الاتصال");
+    window.addEventListener("offline",()=>status.textContent="يعمل المؤقت دون اتصال");
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch((error) => {
         console.warn("تعذر تسجيل خدمة المؤقت:", error);

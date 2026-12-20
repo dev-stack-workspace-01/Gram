@@ -1,6 +1,7 @@
 {
   "name": "GRAM | مؤقت الراحة",
   "short_name": "GRAM Timer",
+  "id": "./gram-timer.html",
   "description": "مؤقت راحة رياضي قابل للتثبيت ويعمل دون اتصال.",
   "lang": "ar",
   "dir": "rtl",
