@@ -595,60 +595,32 @@ timerDuration?.addEventListener("change", resetTimer);
 
 const downloadButton = document.getElementById("install-app");
 const downloadStatus = document.getElementById("install-status");
-let timerFileBlob = null;
-
-const timerFileRequest = downloadButton
-  ? fetch(downloadButton.href, { cache: "reload" })
-      .then((response) => {
-        if (!response.ok) throw new Error(`تعذر تحميل الملف (${response.status})`);
-        return response.blob();
-      })
-      .then((blob) => {
-        timerFileBlob = blob;
-        return blob;
-      })
-      .catch((error) => {
-        console.error("تعذر تجهيز ملف المؤقت:", error);
-        return null;
-      })
-  : Promise.resolve(null);
 
 if (downloadButton) {
   downloadButton.addEventListener("click", async (event) => {
-    event.preventDefault();
-    if (downloadStatus) downloadStatus.textContent = "جارٍ تجهيز ملف المؤقت...";
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!isIOS || !navigator.share || !navigator.canShare) return;
 
     try {
-      const timerFile = timerFileBlob || await timerFileRequest;
-      if (!timerFile) throw new Error("ملف المؤقت غير متاح");
-
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
-        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      event.preventDefault();
+      if (downloadStatus) downloadStatus.textContent = "جارٍ تجهيز الملف...";
+      const response = await fetch(downloadButton.href, { cache: "reload" });
+      if (!response.ok) throw new Error(`تعذر تحميل الملف (${response.status})`);
+      const timerFile = await response.blob();
       const timerFileForShare = new File([timerFile], "GRAM-Timer.html", {
         type: "text/html"
       });
 
-      if (isIOS && navigator.canShare?.({ files: [timerFileForShare] })) {
-        await navigator.share({
-          files: [timerFileForShare],
-          title: "GRAM Timer"
-        });
-        if (downloadStatus) downloadStatus.textContent = "اختر «حفظ في الملفات» لحفظ المؤقت.";
+      if (!navigator.canShare({ files: [timerFileForShare] })) {
+        window.location.assign(downloadButton.href);
         return;
       }
-
-      const objectUrl = URL.createObjectURL(timerFile);
-      const downloadLink = document.createElement("a");
-      downloadLink.href = objectUrl;
-      downloadLink.download = "GRAM-Timer.html";
-      downloadLink.rel = "noopener";
-      downloadLink.style.display = "none";
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      downloadLink.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-
-      if (downloadStatus) downloadStatus.textContent = "تم بدء تنزيل ملف المؤقت.";
+      await navigator.share({
+        files: [timerFileForShare],
+        title: "GRAM Timer"
+      });
+      if (downloadStatus) downloadStatus.textContent = "اختر «حفظ في الملفات» لحفظ المؤقت.";
     } catch (error) {
       if (error.name === "AbortError") {
         if (downloadStatus) downloadStatus.textContent = "تم إلغاء الحفظ.";
@@ -656,7 +628,7 @@ if (downloadButton) {
       }
       console.error("تعذر تنزيل ملف المؤقت:", error);
       if (downloadStatus) {
-        downloadStatus.textContent = "تعذر التنزيل تلقائياً. افتح الرابط ثم احفظ الصفحة.";
+        downloadStatus.textContent = "فتح الملف مباشرةً كخيار بديل...";
       }
       window.location.assign(downloadButton.href);
     }
