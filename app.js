@@ -628,7 +628,7 @@ if (installButton) {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const isAndroid = /Android/.test(navigator.userAgent);
   if (isIOS && installStatus) {
-    installStatus.textContent = "على Safari: اضغط مشاركة ثم «حفظ في الملفات».";
+    installStatus.textContent = "على Safari: اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية».";
   }
   installButton.addEventListener("click", async (event) => {
     if (installPrompt) {
@@ -646,50 +646,33 @@ if (installButton) {
 
     if (isIOS) {
       event.preventDefault();
-      try {
-        const response = await fetch(installButton.href, { cache: "reload" });
-        if (!response.ok) throw new Error(`تعذر تحميل الملف (${response.status})`);
-        const timerFile = await response.blob();
-        const file = new File([timerFile], "GRAM-Timer.html", { type: "text/html" });
-        if (navigator.share && navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], title: "GRAM Timer" });
-          if (installStatus) installStatus.textContent = "اختر «حفظ في الملفات» لحفظ المؤقت.";
-          return;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "GRAM Timer",
+            text: "أضف مؤقت الراحة إلى الشاشة الرئيسية.",
+            url: installButton.href
+          });
+        } catch (error) {
+          if (error.name !== "AbortError" && installStatus) {
+            installStatus.textContent = "من Safari: اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية».";
+          }
         }
-        window.location.assign(installButton.href);
-      } catch (error) {
-        if (error.name === "AbortError") return;
-        window.location.assign(installButton.href);
+      } else if (installStatus) {
+        installStatus.textContent = "من Safari: اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية».";
       }
       return;
     }
 
     if (isAndroid) {
       event.preventDefault();
-      try {
-        const response = await fetch(installButton.href, { cache: "reload" });
-        if (!response.ok) throw new Error(`تعذر تحميل الملف (${response.status})`);
-        const timerFile = await response.blob();
-        const objectUrl = URL.createObjectURL(timerFile);
-        const downloadLink = document.createElement("a");
-        downloadLink.href = objectUrl;
-        downloadLink.download = "GRAM-Timer.html";
-        downloadLink.style.display = "none";
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        downloadLink.remove();
-        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-        if (installStatus) {
-          installStatus.textContent = "تم بدء تنزيل المؤقت. افتح الملف واضغط بدء.";
-        }
-      } catch (error) {
-        console.error("تعذر تنزيل ملف المؤقت:", error);
-        window.location.assign(installButton.href);
+      if (installStatus) {
+        installStatus.textContent = "من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».";
       }
       return;
     }
 
-    if (installStatus) installStatus.textContent = "تم بدء تنزيل نسخة المؤقت المستقلة.";
+    if (installStatus) installStatus.textContent = "من قائمة المتصفح اختر «تثبيت التطبيق».";
   });
 }
 
