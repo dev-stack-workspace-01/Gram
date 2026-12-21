@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="اكتشف أدوات GRAM الرياضية البسيطة لحساب الاحتياج اليومي والماكروز والرفع والماء ومؤقت الراحة.">
+  <meta name="keywords" content="أدوات GRAM, حاسبة الاحتياج اليومي, حاسبة السعرات, توزيع الماكروز, حاسبة البروتين والكارب والدهون, أقصى وزن 1RM, حاسبة الماء اليومي, مؤقت راحة بين الجولات">
+  <meta name="theme-color" content="#dfff38">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GRAM Timer">
+  <title>الأدوات | GRAM</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html" aria-label="GRAM - الصفحة الرئيسية">
+        <svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="currentColor"/><path d="M31 15.5a12 12 0 1 0 1.8 13.2H22v-6h16.5A18 18 0 1 1 34 10.2Z" fill="#171713"/><path d="M25 22h12v5H25z" fill="#171713"/></svg>
+        <span>GRAM</span>
+      </a>
+      <nav aria-label="التنقل الرئيسي"><a href="index.html">الرئيسية</a><a class="active" href="tools.html">الأدوات</a></nav>
+      <div class="auth-area" id="auth-area">
+        <form class="login-form" id="login-form">
+          <label class="sr-only" for="username">اسم المستخدم</label>
+          <input id="username" name="username" type="text" maxlength="30" placeholder="اسم المستخدم" autocomplete="username" required>
+          <button class="nav-cta" type="submit">دخول</button>
+        </form>
+        <div class="user-session" id="user-session" hidden>
+          <span class="user-name" id="user-name"></span>
+          <button class="nav-cta logout-button" id="logout-button" type="button">خروج</button>
+        </div>
+      </div>
+      <button class="nav-cta" id="clear-data" type="button">مسح البيانات</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container narrow">
+        <span class="eyebrow">مركز الحسابات</span>
+        <h1>أدوات واضحة،<br><em>نتائج أقرب.</em></h1>
+        <p>اختر الأداة، أدخل بياناتك، واحصل على تقدير فوري. تُحفظ بياناتك تلقائياً في متصفحك فقط.</p>
+      </div>
+    </section>
+
+    <section class="container tools-page">
+      <div class="tool-tabs" role="tablist" aria-label="الأدوات الرياضية">
+        <button class="tab active" role="tab" aria-selected="true" data-tool="daily">الاحتياج اليومي</button>
+        <button class="tab" role="tab" aria-selected="false" data-tool="macros">توزيع الماكروز</button>
+        <button class="tab" role="tab" aria-selected="false" data-tool="rm">أقصى وزن 1RM</button>
+        <button class="tab" role="tab" aria-selected="false" data-tool="water">الماء اليومي</button>
+        <button class="tab" role="tab" aria-selected="false" data-tool="timer">مؤقت الراحة</button>
+      </div>
+
+      <div class="tool-panel active" id="daily" role="tabpanel">
+        <div class="panel-grid">
+          <form class="calculator-form" data-form="daily">
+            <div><span class="panel-index">01</span><h2>حاسبة الاحتياج اليومي</h2><p>تقدير السعرات والبروتين بحسب بياناتك والهدف.</p></div>
+            <div class="field-grid">
+              <label>الوزن (كجم)<input name="weight" type="number" min="30" max="300" step="0.1" required></label>
+              <label>الطول (سم)<input name="height" type="number" min="120" max="230" step="0.1" required></label>
+              <label>العمر<input name="age" type="number" min="15" max="100" required></label>
+              <label>الجنس<select name="gender"><option value="male">ذكر</option><option value="female">أنثى</option></select></label>
+              <label>نسبة الدهون (اختياري)%<input name="bodyFat" type="number" min="5" max="60" step="0.1" placeholder="لرفع الدقة"></label>
+              <label>مستوى النشاط<select name="activity">
+                <option value="1.2">قليل الحركة</option><option value="1.375">نشاط خفيف</option><option value="1.55" selected>نشاط متوسط</option><option value="1.725">نشاط مرتفع</option><option value="1.9">نشاط مكثف</option>
+              </select></label>
+              <label>الهدف<select name="goal"><option value="cut">تنشيف</option><option value="maintain" selected>ثبات</option><option value="bulk">تضخيم</option></select></label>
+            </div>
+            <button class="button" type="submit">احسب احتياجي <span>←</span></button>
+          </form>
+          <div class="result-card" id="daily-result" aria-live="polite"><span>النتيجة</span><strong>أدخل بياناتك للحساب</strong><p>ستظهر السعرات والبروتين المقترحان هنا.</p></div>
+        </div>
+      </div>
+
+      <div class="tool-panel" id="macros" role="tabpanel" hidden>
+        <div class="panel-grid">
+          <form class="calculator-form" data-form="macros">
+            <div><span class="panel-index">02</span><h2>حاسبة توزيع الماكروز</h2><p>قسّم السعرات إلى بروتين وكاربوهيدرات ودهون.</p></div>
+            <div class="field-grid">
+              <label>السعرات اليومية<input name="calories" type="number" min="800" max="8000" required></label>
+              <label>نسبة البروتين<select name="proteinRatio"><option value="30" selected>30%</option><option value="35">35%</option><option value="40">40%</option></select></label>
+              <label>نسبة الدهون<select name="fatRatio"><option value="25" selected>25%</option><option value="30">30%</option><option value="35">35%</option></select></label>
+            </div>
+            <button class="button" type="submit">وزع الماكروز <span>←</span></button>
+          </form>
+          <div class="result-card" id="macros-result" aria-live="polite"><span>التوزيع</span><strong>أدخل السعرات</strong></div>
+        </div>
+      </div>
+
+      <div class="tool-panel" id="rm" role="tabpanel" hidden>
+        <div class="panel-grid">
+          <form class="calculator-form" data-form="rm">
+            <div><span class="panel-index">03</span><h2>أقصى وزن لمرة واحدة</h2><p>متوسط ثلاث معادلات معتمدة مع جدول أوزان تدريبية للنسب.</p></div>
+            <div class="field-grid">
+              <label>الوزن المرفوع (كجم)<input name="lifted" type="number" min="1" max="500" step="0.1" required></label>
+              <label>عدد التكرارات<input name="reps" type="number" min="1" max="12" required></label>
+            </div>
+            <button class="button" type="submit">قدّر الـ1RM <span>←</span></button>
+          </form>
+          <div class="result-card" id="rm-result" aria-live="polite"><span>التقدير</span><strong>أدخل بيانات الرفع</strong><p>يُستخدم متوسط معادلات Epley وBrzycki وLombardi.</p></div>
+        </div>
+      </div>
+
+      <div class="tool-panel" id="water" role="tabpanel" hidden>
+        <div class="panel-grid">
+          <form class="calculator-form" data-form="water">
+            <div><span class="panel-index">04</span><h2>حاسبة الماء اليومي</h2><p>هدف مائي تقريبي يعتمد على الوزن والنشاط.</p></div>
+            <div class="field-grid">
+              <label>الوزن (كجم)<input name="weight" type="number" min="30" max="300" step="0.1" required></label>
+              <label>النشاط اليومي<select name="activity"><option value="0">قليل أو بدون تمرين</option><option value="350">تمرين خفيف</option><option value="500" selected>تمرين متوسط</option><option value="700">تمرين مكثف</option></select></label>
+            </div>
+            <button class="button" type="submit">احسب الماء <span>←</span></button>
+          </form>
+          <div class="result-card" id="water-result" aria-live="polite"><span>الهدف اليومي</span><strong>أدخل وزنك</strong><p>ستظهر الكمية باللترات تقريباً.</p></div>
+        </div>
+      </div>
+
+      <div class="tool-panel" id="timer" role="tabpanel" hidden>
+        <div class="panel-grid timer-layout">
+          <div class="calculator-form">
+            <div><span class="panel-index">05</span><h2>مؤقت الراحة بين الجولات</h2><p>ضبط وقت واضح وتنبيه صوتي عند الانتهاء.</p></div>
+            <label>المدة بالدقائق<input id="timer-duration" type="number" min="1" max="1000000" value="1"></label>
+            <div class="timer-actions"><button class="button" id="timer-start" type="button">بدء</button><button class="button ghost" id="timer-stop" type="button">إيقاف</button><button class="button ghost" id="timer-reset" type="button">إعادة ضبط</button></div>
+            <div class="install-app">
+              <a class="button install-button" id="install-app" href="./gram-timer.html">إضافة مؤقت الراحة للشاشة الرئيسية</a>
+              <p id="install-status" aria-live="polite">Android: تثبيت التطبيق من قائمة المتصفح. iPhone: مشاركة ثم إضافة إلى الشاشة الرئيسية.</p>
+            </div>
+          </div>
+          <div class="result-card timer-result" aria-live="polite"><span>الوقت المتبقي</span><strong id="timer-display">01:00</strong><p id="timer-status">جاهز للبدء</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container disclaimer"><strong>تنويه مهم:</strong> النتائج تقديرية، ولا تُعد تشخيصاً أو بديلاً عن استشارة مختص صحي أو مدرب مؤهل. راقب استجابتك وقّم النتائج وفق ظروفك الشخصية.</section>
+  </main>
+
+  <footer>
+    <div class="container footer-grid">
+      <div><a class="brand footer-brand" href="index.html"><svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="currentColor"/><path d="M31 15.5a12 12 0 1 0 1.8 13.2H22v-6h16.5A18 18 0 1 1 34 10.2Z" fill="#171713"/><path d="M25 22h12v5H25z" fill="#171713"/></svg><span>GRAM</span></a><p>أدوات رياضية تقديرية، مصممة لتكون واضحة وسريعة وخصوصية.</p></div>
+      <div><h2>الصفحات</h2><a href="index.html">الرئيسية</a><a href="tools.html">الأدوات</a></div>
+      <div><h2>الخصوصية</h2><p>تُحفظ بيانات الأدوات في جهازك فقط باستخدام localStorage.</p></div>
+    </div>
+    <div class="container footer-bottom"><span>© 2026 GRAM.</span><span>مصمم للرياضة اليومية.</span></div>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

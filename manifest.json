@@ -1,0 +1,28 @@
+{
+  "name": "GRAM | مؤقت الراحة",
+  "short_name": "GRAM Timer",
+  "description": "مؤقت راحة رياضي بسيط، قابل للتثبيت ويعمل دون اتصال مع ضبط الوقت بالدقائق وتنبيه صوتي.",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "./gram-timer.html",
+  "start_url": "./gram-timer.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#20211d",
+  "theme_color": "#dfff38",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
