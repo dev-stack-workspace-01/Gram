@@ -497,6 +497,172 @@ function calculateWater(values) {
   });
 }
 
+const coachForm = document.getElementById("coach-form");
+const coachInput = document.getElementById("coach-input");
+const coachMessages = document.getElementById("coach-messages");
+const coachClear = document.getElementById("coach-clear");
+const coachHistoryKey = "gram-coach-history";
+const COACH_ENDPOINT = "/api/coach";
+
+function appendCoachMessage(role, text) {
+  if (!coachMessages) return;
+  const message = document.createElement("div");
+  message.className = `coach-message ${role}`;
+  const avatar = document.createElement("span");
+  avatar.className = "coach-avatar";
+  avatar.textContent = role === "assistant" ? "G" : "أ";
+  const content = document.createElement("div");
+  if (role === "assistant") {
+    const title = document.createElement("strong");
+    title.textContent = "GRAM Coach";
+    content.appendChild(title);
+  }
+  const paragraph = document.createElement("p");
+  paragraph.textContent = text;
+  content.appendChild(paragraph);
+  message.appendChild(avatar);
+  message.appendChild(content);
+  coachMessages.appendChild(message);
+  coachMessages.scrollTop = coachMessages.scrollHeight;
+}
+
+function getCoachFallbackAnswer(question) {
+  const text = question.toLowerCase();
+  const has = (...words) => words.some((word) => text.includes(word));
+
+  if (has("ألم", "وجع", "إصابة", "مؤلم", "تورم")) {
+    return "قد يكون الألم مؤشراً على تحميل زائد أو إصابة.\n\n• توقف عن حركة الألم ولا تحاول التدريب عليها.\n• استخدم الثلج والتوقف النسبي، ولا تستمر إذا زاد الألم أو الانتفاخ.\n• احصل على تقييم مختص إذا استمر أكثر من 48–72 ساعة، أو مع خدر أو ضعف أو تورم شديد.\n• أعد الحركة تدريجياً فقط بعد اختفاء الألم، وابدأ بنطاق حركة مناسب وخفيف.";
+  }
+  if (has("تنشيف", "نحافة", "دهون", "خسارة", "وزن")) {
+    return "خطة تنشيف عملية وآمنة:\n\n• عرّف سعراتك من حاسبة الاحتياج ثم استخدم عجزاً معتدلاً بنسبة 10–20%.\n• اجعل البروتين 1.6–2.2 جم لكل كجم من الوزن، وزّع 70–85٪ من الكارب حول التمرين.\n• تتبع الوزن 3–7 مرات أسبوعياً واعتمد متوسط الأسبوع؛ اسعَ لخسارة 0.5–1% من الوزن أسبوعياً.\n• تمارين مقاومة 3–4 مرات، ومشي أو هوائية خفيفة لزيادات النشاط.\n• نم 7–9 ساعات، وحافظ على الماء والمُنتجات والألياف.\nلا تخفض السعرات بقوة أو تستخدم مكملات محرقة كبديل للتقدم المنتظم.";
+  }
+  if (has("تضخيم", "عضلات", "ضخامة", "كبر")) {
+    return "خطة تضخيم واضحة:\n\n• ارفع فازة سعرية صغيرة فوق الصيانة بحدود 10–15%.\n• درّب كل عضلة مرتين أسبوعياً، مع 10–20 مجموعة شديدة أسبوعياً لكل عضلة أساساً.\n• اقضِ 1–3 تمريرات قريبة من فشل آمن، وارفع الحمل بنسبة تدريجية 2–5% عند أداء التكرارات المطلوبة.\n• ركز على الحركات المركبة والسجل التدريبي والنوم والتقدم المتوازن.\n• قيّم الخصر والوزن والصور كل أسبوعين؛ لا يساوي الزيادة السريعة دائماً عضلاً.";
+  }
+  if (has("برنامج", "جدول", "تمرين", "ضغط", "ظهر", "أيام")) {
+    return "نموذج PPL متوازن لـ 4 أيام:\n\nاليوم 1 — صدر وكتف وثلاثي:\nضغط مسطح 3×6–10، ضغط مائل 3×8–12، كتف جانبي 3×12–15، بار مثبت مفتوح 2×10–12.\n\nاليوم 2 — ظهر وباي:\nسحب علوي 3×6–10، سحب بندولي 3×8–12، وجه سحب 3×12–15، باي حبل 3×10–15.\n\nاليوم 3 — راحة أو مشي خفيف.\n\nاليوم 4 — أرجل كاملة:\nقرفصاء 3×5–8، رومانيا 3×8–12، اندفاعات 3×8–12، أرجل ساق 3×10–15.\n\nاليوم 5 — شد ذراعي وكتف وظهر خفيف أو رياضة اختيارية.\n\nاترك جولات احتياطية، وازن الصدر والظهر، وعدل حسب التعافي.";
+  }
+  if (has("وجبة", "غذاء", "بروتين", "كربوهيدرات", "قبل", "بعد")) {
+    return "تغذية تمرين عملية:\n\nقبل التمرين (1–3 ساعات):\n• وجبة تحتوي كاربوميدار سهل الهضم مثل الأرز أو الشوفان + بروتين خفيف.\n• تجنب الدهون والألياف المفرطة إذا كانت وجبة قريبة جداً.\n\nبعد التمرين:\n• استهدف 20–40 جم بروتين وكمية كارب مناسبة للسعرات اليومية.\n• لا تحتاج وجبة فور انتهاء التمرين؛ تناولها خلال بضع ساعات إذا كانت التغذية العامة جيدة.\n\nخارج التمرين:\n• وزّع البروتين على 3–5 وجبات.\n• اشرب الماء، وفي الجلسات الطويلة أو الساخنة استخدم محاليل إلكتروليت عند الحاجة.";
+  }
+  if (has("تحسن", "تقدم", "تحميل", "زيادة", "وزن")) {
+    return "قاعدة تقدم آمنة:\n\n• سجل الوزن والتكرارات والراحة لكل تمرين.\n• ثبّت التكنيك، وزد التكرارات أولاً ثم الوزن بمقدار 2–5%.\n• استخدم جولات دافئة، واحتفظ بجولتين قريبتين من الفشل كحد أقصى لمعظم التمارين.\n• خفّض الحجم مؤقتاً إذا نقصت الأداء أو زاد إجهاد المفاصل.\n• راجع تقدمك كل 2–4 أسابيع، وخذ أسبوعاً خفيفاً كل 6–8 أسابيع عند الحاجة.";
+  }
+  if (has("نوم", "استشفاء", "راحة", "إرهاق", "تعب")) {
+    return "تحسين الاستشفاء:\n\n• اجعل النوم هدفاً ثابتاً من 7–9 ساعات.\n• حافظ على توقيت نوم واستيقاظ منتظم، وتجنب الكافيين 8 ساعات قبل النوم.\n• استخدم راحة نشطة ومشي خفيف وصدرات حركة بعد جلسات ثقيلة.\n• راقب نبض الراحة، المزاج، والقوة؛ تراجع واضحاً يعنى خفض الحجم مؤقتاً.\n• امزج الأيام الثقيلة والخفيفة ولا تجعل الراحة عقاباً؛ الاستشفاء جزء من التدريب.";
+  }
+  if (has("مرحبا", "السلام", "هاي", "هلا")) {
+    return "أهلاً بك. يمكنني إعداد برنامج تمرين، خطة تنشيف أو تضخيم، اقتراح وجبات، تحسين تقنية التدريب، وتنظيم الاستشفاء.\n\nأرسل هدفك، العمر التقريبي، عدد أيام التمرين، الأدوات المتاحة، ومستوى الخبرة. كل إجابة إرشادية عامة ولا تعوض المدرب أو المختص.";
+  }
+  return "يمكنني مساعدتك بخطة أكثر تحديداً إذا ذكرت هذه البيانات:\n\n• الهدف: تضخيم / تنشيف / قوة / لياقة.\n• مستوى الخبرة وعدد الأيام المتاحة.\n• الأدوات: جيم كامل / أوزان منزلية / وزن الجسم.\n• بياناتك التقريبية: العمر والوزن والطول والتمارين السابقة.\n• أي إصابة أو قيود صحية.\n\nمثال جاهز: «هدفي تضخيم، خبرتي متوسطة، متاح 4 أيام، لدي جيم كامل وأعاني توتراً خفيفاً في الكتف.»";
+}
+
+function saveCoachHistory() {
+  if (!coachMessages) return;
+  const messages = Array.from(coachMessages.querySelectorAll(".coach-message")).map((message) => ({
+    role: message.classList.contains("user") ? "user" : "assistant",
+    text: message.querySelector("p")?.textContent || ""
+  }));
+  try {
+    localStorage.setItem(coachHistoryKey, JSON.stringify(messages.slice(-20)));
+  } catch (error) {
+    console.warn("تعذر حفظ محادثة GRAM:", error);
+  }
+}
+
+function loadCoachHistoryForRequest() {
+  try {
+    const history = JSON.parse(localStorage.getItem(coachHistoryKey)) || [];
+    return history
+      .filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.text === "string")
+      .slice(-12)
+      .map((item) => ({ role: item.role, content: item.text }));
+  } catch (error) {
+    console.warn("تعذر قراءة سجل محادثة GRAM:", error);
+    return [];
+  }
+}
+
+function restoreCoachHistory() {
+  if (!coachMessages) return;
+  try {
+    const history = JSON.parse(localStorage.getItem(coachHistoryKey)) || [];
+    if (!history.length) return;
+    coachMessages.replaceChildren();
+    history.forEach((item) => appendCoachMessage(item.role, item.text));
+  } catch (error) {
+    console.warn("تعذر استعادة محادثة GRAM:", error);
+  }
+}
+
+if (coachForm && coachInput && coachMessages) {
+  restoreCoachHistory();
+  coachForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const question = coachInput.value.trim();
+    if (!question) return;
+    appendCoachMessage("user", question);
+    coachInput.value = "";
+    saveCoachHistory();
+
+    const submitButton = coachForm.querySelector('button[type="submit"]');
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "يفكر...";
+    }
+
+    const history = loadCoachHistoryForRequest();
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 25000);
+
+    fetch(COACH_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history }),
+      signal: controller.signal
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || `Coach request failed with status ${response.status}`);
+        }
+        if (!data.message || typeof data.message !== "string") {
+          throw new Error("The coach returned an invalid response");
+        }
+        appendCoachMessage("assistant", data.message);
+      })
+      .catch((error) => {
+        console.warn("تعذر الاتصال بمدرب GRAM:", error);
+        appendCoachMessage(
+          "assistant",
+          `الخدمة الذكية غير متاحة حالياً، لذا أعرض اقتراحاً محلياً:\n\n${getCoachFallbackAnswer(question)}`
+        );
+      })
+      .finally(() => {
+        window.clearTimeout(timeout);
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.innerHTML = 'إرسال <span>←</span>';
+        }
+        saveCoachHistory();
+      });
+  });
+  document.querySelectorAll("[data-prompt]").forEach((button) => {
+    button.addEventListener("click", () => {
+      coachInput.value = button.dataset.prompt || "";
+      coachInput.focus();
+    });
+  });
+  coachClear?.addEventListener("click", () => {
+    coachMessages.replaceChildren();
+    try {
+      localStorage.removeItem(coachHistoryKey);
+    } catch (error) {
+      console.warn("تعذر مسح محادثة GRAM:", error);
+    }
+  });
+}
+
 const clearButton = document.getElementById("clear-data");
 if (clearButton) {
   clearButton.addEventListener("click", () => {

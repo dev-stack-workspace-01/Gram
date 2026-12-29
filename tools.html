@@ -53,6 +53,41 @@
         <button class="tab" role="tab" aria-selected="false" data-tool="rm">أقصى وزن 1RM</button>
         <button class="tab" role="tab" aria-selected="false" data-tool="water">الماء اليومي</button>
         <button class="tab" role="tab" aria-selected="false" data-tool="timer">مؤقت الراحة</button>
+        <button class="tab" role="tab" aria-selected="false" data-tool="coach">المساعد الذكي</button>
+      </div>
+
+      <div class="tool-panel" id="coach" role="tabpanel" hidden>
+        <div class="coach-layout">
+          <aside class="coach-sidebar">
+            <span class="panel-index">06</span>
+            <h2>مدرب GRAM الذكي</h2>
+            <p>مساعد مجاني للتمرين والتغذية والاستشفاء يعمل من داخل متصفحك ويحافظ على خصوصية محادثتك.</p>
+            <div class="coach-suggestions" aria-label="أسئلة مقترحة">
+              <button type="button" data-prompt="اصنع لي برنامج ضغط وظهر 4 أيام">برنامج 4 أيام</button>
+              <button type="button" data-prompt="أحتاج خطة تنشيف مع نظام غذائي عملي">خطة تنشيف</button>
+              <button type="button" data-prompt="كيف أرفع وزني تدريجياً وأتجنب الإصابة؟">تقدم آمن</button>
+              <button type="button" data-prompt="ما رأيك في وجبة قبل وبعد التمرين؟">تغذية تمرين</button>
+            </div>
+          </aside>
+          <section class="coach-chat" aria-label="محادثة المساعد الذكي">
+            <div class="coach-chat-head">
+              <span><i></i> متاح الآن</span>
+              <button type="button" id="coach-clear">مسح المحادثة</button>
+            </div>
+            <div class="coach-messages" id="coach-messages" aria-live="polite">
+              <div class="coach-message assistant">
+                <span class="coach-avatar">G</span>
+                <div><strong>GRAM Coach</strong><p>مرحباً. أخبرني عن هدفك، مستوى خبرتك، عدد أيام التمرين، وأي إصابة أو قيود صحية وسأقترح عليك خطة عملية.</p></div>
+              </div>
+            </div>
+            <form class="coach-compose" id="coach-form">
+              <label class="sr-only" for="coach-input">اكتب سؤالك للمدرب الذكي</label>
+              <textarea id="coach-input" rows="2" maxlength="800" placeholder="مثال: أريد تضخيم عضلات الصدر والظهر 3 أيام أسبوعياً..." required></textarea>
+              <button class="button" type="submit">إرسال <span>←</span></button>
+            </form>
+            <small class="coach-disclaimer">المعلومات إرشادية وليست تشخيصاً طبياً أو بديلاً عن مدرب أو مختص مؤهل.</small>
+          </section>
+        </div>
       </div>
 
       <div class="tool-panel active" id="daily" role="tabpanel">

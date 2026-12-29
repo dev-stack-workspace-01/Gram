@@ -1,0 +1,7 @@
+{
+  "name": "gram-coach",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}
