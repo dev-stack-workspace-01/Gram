@@ -1,5 +1,10 @@
 const COACH_SYSTEM_PROMPT = "You are GRAM Coach, a practical Arabic-speaking fitness and sports assistant. Help with training plans, strength, hypertrophy, nutrition, hydration, and recovery. Never diagnose medical conditions or claim to replace a clinician or qualified coach. Ask concise clarifying questions when essential facts are missing. Use realistic, conservative advice and distinguish beginner, intermediate, and advanced recommendations. Respond in Modern Standard Arabic unless the user writes in another language.";
 
+// Models are tried in order. If one is busy (503), rate limited (429),
+// failing (500) or missing (404), the next one is used automatically.
+const FALLBACK_MODELS = ["gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+const RETRYABLE_STATUSES = [404, 429, 500, 503];
+
 module.exports = async function handler(request, response) {
 response.setHeader("Content-Type", "application/json; charset=utf-8");
 
@@ -38,22 +43,15 @@ if (!sanitized.length) {
 return response.status(400).json({ error: "No valid messages supplied" });
 }
 
-const model = process.env.AI_MODEL || "gemini-flash-latest";
-const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+// Preferred model from Vercel env first, then the fallbacks (no duplicates).
+const models = [...new Set([process.env.AI_MODEL, ...FALLBACK_MODELS].filter(Boolean))];
 
 const contents = sanitized.map((message) => ({
 role: message.role === "assistant" ? "model" : "user",
 parts: [{ text: message.content }]
 }));
 
-try {
-const providerResponse = await fetch(url, {
-method: "POST",
-headers: {
-"Content-Type": "application/json",
-"x-goog-api-key": apiKey
-},
-body: JSON.stringify({
+const requestBody = JSON.stringify({
 system_instruction: {
 parts: [{ text: COACH_SYSTEM_PROMPT }]
 },
@@ -62,16 +60,48 @@ generationConfig: {
 temperature: 0.7,
 maxOutputTokens: 900
 }
-})
 });
 
-const providerData = await providerResponse.json().catch(() => ({}));
-if (!providerResponse.ok) {
+try {
+let providerResponse = null;
+let providerData = {};
+
+for (const model of models) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+  try {
+    providerResponse = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: requestBody
+    });
+  } catch (networkError) {
+    console.error(`GRAM coach network error with ${model}:`, networkError);
+    providerResponse = null;
+    continue;
+  }
+
+  providerData = await providerResponse.json().catch(() => ({}));
+
+  if (providerResponse.ok) {
+    break;
+  }
+
   const providerMessage =
     providerData.error?.message ||
     providerData.message ||
     "The AI provider returned an error";
-  console.error("GRAM coach provider error:", providerResponse.status, providerMessage);
+  console.error(`GRAM coach provider error (${model}):`, providerResponse.status, providerMessage);
+
+  if (!RETRYABLE_STATUSES.includes(providerResponse.status)) {
+    break;
+  }
+}
+
+if (!providerResponse || !providerResponse.ok) {
   return response.status(502).json({ error: "AI provider request failed" });
 }
 
