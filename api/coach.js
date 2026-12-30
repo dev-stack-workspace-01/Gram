@@ -38,7 +38,7 @@ if (!sanitized.length) {
 return response.status(400).json({ error: "No valid messages supplied" });
 }
 
-const model = process.env.AI_MODEL || "gemini-2.0-flash";
+const model = process.env.AI_MODEL || "gemini-flash-latest";
 const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
 const contents = sanitized.map((message) => ({
