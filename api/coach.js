@@ -2,7 +2,8 @@ const COACH_SYSTEM_PROMPT = "You are GRAM Coach, a practical Arabic-speaking fit
 
 // Models are tried in order. If one is busy (503), rate limited (429),
 // failing (500) or missing (404), the next one is used automatically.
-const FALLBACK_MODELS = ["gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
+const REQUEST_TIMEOUT_MS = 15000;
 const RETRYABLE_STATUSES = [404, 429, 500, 503];
 
 module.exports = async function handler(request, response) {
@@ -76,7 +77,8 @@ for (const model of models) {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey
       },
-      body: requestBody
+      body: requestBody,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
   } catch (networkError) {
     console.error(`GRAM coach network error with ${model}:`, networkError);
